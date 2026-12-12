@@ -114,13 +114,13 @@ textarea{width:100%;min-height:90px;background:#15121f;color:#f4efe8;border:2px 
     <select id="weekSel"></select>
     <span id="lenWrap" class="row hide">
       <button id="len45" class="ghost">45 分鐘</button>
-      <button id="len60" class="ghost">60 分鐘</button>
+      <button id="len60" class="ghost">60 分鐘（室內約 56）</button>
     </span>
   </div>
   <div class="phase" id="phaseTxt"></div>
 
   <div class="modes">
-    <button class="mode in" id="goIn">在家（室內）<small>跟著示範影片做，影片自動連播</small></button>
+    <button class="mode in" id="goIn">在家（室內）<small>暖身、主訓練、收操三支跟練影片自動接著播</small></button>
     <button class="mode park" id="goPark">去公園<small>戴耳機聽中文語音口令，不用看螢幕</small></button>
   </div>
 
@@ -198,42 +198,34 @@ textarea{width:100%;min-height:90px;background:#15121f;color:#f4efe8;border:2px 
 (function(){
 'use strict';
 
-/* ---------- 動作與影片（FitnessBlender 頻道示範影片，第一支播不了會自動換下一支） ---------- */
-var M = {
-  warm:{n:'暖身',tip:'跟著影片一起動，把身體慢慢熱開。',v:['R0mMyV5OtcM','GCzecFateXc','ERdZqyorGfk'],full:1},
-  cool:{n:'收操伸展',tip:'跟著影片慢慢伸展，呼吸放慢，不要彈震。',v:['i9u-svNHgao','u5Hr3rNUZ24','XewzQ9MRDh8','ar3BGF8do7I'],full:1},
-  jj:{n:'開合跳',tip:'雙腳跳開、手舉過頭，落地放輕。太喘就改成不跳的左右點步。',v:['c4DAnQ6DtF8','XR0xeuK5zBU']},
-  squat:{n:'深蹲',tip:'腳與肩同寬，屁股往後坐，膝蓋跟腳尖同方向，背打直。',v:['GrnV8VIhS-I']},
-  sumo:{n:'相撲深蹲',tip:'雙腳站寬、腳尖朝外，往下蹲時膝蓋往外推。',v:['9ZuXKqRbT9k','GrnV8VIhS-I']},
-  sqjack:{n:'深蹲開合跳',tip:'保持半蹲，雙腳跳開再跳合。太累就改成一般深蹲。',v:['LK3jSsdQ7M4','GrnV8VIhS-I']},
-  lunge:{n:'交替弓箭步',tip:'一腳往前跨，兩個膝蓋都約 90 度，上身挺直，左右輪流。',v:['tTej-ax9XiA']},
-  revlunge:{n:'後跨弓箭步＋後抬腿',tip:'一腳往後跨蹲下，站起時把這隻腳往後抬，左右輪流。',v:['U9U3gdrFVNc','tTej-ax9XiA']},
-  pushk:{n:'跪姿伏地挺身',tip:'膝蓋著地，頭到膝蓋一直線，胸口往下靠近地面再推起。',v:['HCapLWaJ_qY']},
-  push:{n:'伏地挺身',tip:'身體一直線、不塌腰。做不動就馬上改成跪姿。',v:['_kL1iuiIjMU','HCapLWaJ_qY']},
-  pushplank:{n:'伏地挺身棒式',tip:'從手肘撐換成手掌撐，再回到手肘，輪流換手。',v:['uTE9AXmav1Y','nVIeqNLGLa0']},
-  mc1:{n:'登山者（慢速）',tip:'手掌在肩膀正下方，膝蓋輪流往胸口收，慢慢做。',v:['OFmap6Q2iqQ','IzNHN06_sJ0']},
-  mc2:{n:'登山者',tip:'加快速度，臀部不要翹太高。',v:['IzNHN06_sJ0','OFmap6Q2iqQ']},
-  hk1:{n:'原地抬膝踏步',tip:'原地踏步把膝蓋抬高，手臂一起擺。這是讓你喘口氣的動作。',v:['Xh8JEoYjYhg','ZZZoCNMU48U']},
-  hk2:{n:'高抬腿',tip:'原地小跑，膝蓋抬到腰的高度，用前腳掌落地。',v:['ZZZoCNMU48U','Xh8JEoYjYhg']},
-  bridge:{n:'臀橋',tip:'躺下屈膝，用臀部力量把骨盆往上推，頂端停一秒再放下。',v:['3yLNlsF-Ltk','Cx5b_0nOM4E']},
-  bridge2:{n:'臀橋（進階）',tip:'動作放慢，頂端夾緊臀部停兩秒。',v:['Cx5b_0nOM4E','3yLNlsF-Ltk']},
-  plank:{n:'棒式',tip:'手肘在肩膀下方，身體一直線，肚子收緊，正常呼吸。撐不住先放膝蓋。',v:['nVIeqNLGLa0','uTE9AXmav1Y']},
-  plankjack:{n:'棒式開合跳',tip:'棒式姿勢下雙腳跳開跳合，臀部保持穩定。太難就改成一般棒式。',v:['PR9nHQXCZMo','nVIeqNLGLa0']},
-  burpee:{n:'波比跳（簡易版）',tip:'蹲下手撐地，雙腳往後走或跳成伏地挺身姿勢，再收回站起。不用跳也可以。',v:['Y6RMSAbWd-4','myFyP5gr4_s']}
-};
-
-/* ---------- 室內課表 ---------- */
-var IN = {
-  1:{work:30,rest:30,rounds:[3],rr:90,moves:['jj','squat','pushk','hk1','bridge','plank']},
-  2:{work:40,rest:20,rounds:[3],rr:60,moves:['jj','squat','pushk','mc1','lunge','hk2','bridge','sumo','plank','hk1']},
-  3:{work:45,rest:15,rounds:[3,4],rr:60,moves:['jj','sqjack','push','mc2','lunge','burpee','hk2','plankjack','sumo','bridge2','revlunge','pushplank']}
+/* ---------- 室內：暖身、主訓練、收操各一支完整跟練影片（FitnessBlender 頻道） ----------
+   s = 影片長度（秒），2026-12-12 查得。播不了會自動換清單裡的下一支。 */
+var WARM=[{id:'R0mMyV5OtcM',s:339,n:'輕鬆有氧暖身'},{id:'GCzecFateXc',s:357,n:'全身有氧暖身'}];
+var COOL=[{id:'i9u-svNHgao',s:321,n:'快速收操伸展'},{id:'u5Hr3rNUZ24',s:292,n:'五分鐘收操伸展'}];
+var MAIN={
+  1:[{id:'YaJryQEsT94',s:1347,n:'安靜低衝擊有氧（不跳躍）'},
+     {id:'AoZsTarI9uA',s:1336,n:'新手訓練營：低衝擊有氧＋肌力'},
+     {id:'b-i4N6cVzec',s:1312,n:'徒手全身肌力循環（中等強度）'}],
+  2:[{id:'gvLAtoKVvAM',s:1587,n:'新手低衝擊有氧'},
+     {id:'8A6Uai5sQVw',s:1647,n:'燃脂低衝擊有氧（不跳躍）'},
+     {id:'Gze8oMuj4as',s:1724,n:'新手全身肌力＋核心'},
+     {id:'bSZj19AUU5I',s:1804,n:'新手有氧＋塑身'},
+     {id:'5mCcUndJMo8',s:1783,n:'30 分鐘徒手有氧（有高低強度版本）'}],
+  3:[{id:'IzrxQPcPqr8',s:1945,n:'徒手 HIIT 有氧（會很喘）'},
+     {id:'N3e8UXMdqOM',s:2012,n:'30 分鐘徒手有氧'},
+     {id:'EkWBqgXUXDY',s:2000,n:'HIIT 有氧＋腹肌（有低衝擊版本）'},
+     {id:'wa1qgY8CaHA',s:1935,n:'徒手肌力＋HIIT 爆發組'}],
+  4:[{id:'UzAFN61CiVQ',s:2704,n:'徒手全身肌力循環＋平衡'},
+     {id:'40cpTm90U7E',s:2735,n:'45 分鐘 HIIT＋腹肌'},
+     {id:'eHUX2Gz_dhg',s:2702,n:'45 分鐘高強度 HIIT＋腹肌（最難）'}]
 };
 var PHASE_TXT = {
-  1:'第 1～2 週：入門期，約 30 分鐘。每個動作做 30 秒、休息 30 秒，共 3 輪。目標是微微流汗、還能說話。',
-  2:'第 3～5 週：進步期，約 40 分鐘。做 40 秒、休息 20 秒，共 3 輪。會明顯流汗、說話有點喘。',
-  3:'第 6～8 週：挑戰期，可選約 45 或 60 分鐘。做 45 秒、休息 15 秒。會大量流汗，覺得累就改用簡單版動作。'
+  1:'第 1～2 週：入門期，約 33 分鐘。主訓練是低衝擊、不太跳的跟練影片，目標是微微流汗、還能說話。',
+  2:'第 3～5 週：進步期，約 38～41 分鐘。主訓練約 26～30 分鐘，會明顯流汗、說話有點喘。',
+  3:'第 6～8 週：挑戰期，可選約 45 或 56 分鐘。主訓練是 HIIT 或肌力循環，會大量流汗；跟不上就做影片裡示範的簡單版。'
 };
 function phaseOf(w){ return w<=2?1:(w<=5?2:3); }
+function mainKey(w){ var p=phaseOf(w); return (p===3 && S.len===60) ? 4 : p; }
 
 /* ---------- 公園 ---------- */
 var EQ = [
@@ -334,22 +326,16 @@ function show(id){ ['home','parkSetup','preview','done','player'].forEach(functi
 Array.prototype.forEach.call(document.querySelectorAll('[data-back]'),function(b){ b.addEventListener('click',function(){ renderHome(); show('home'); }); });
 
 /* ---------- 產生課表 ---------- */
+function rotate(list,start){ return list.slice(start).concat(list.slice(0,start)); }
 function stepsIndoor(w){
-  var ph=phaseOf(w), c=IN[ph], rounds = ph===3 ? (S.len===60?4:3) : c.rounds[0], st=[], mv=c.moves;
-  st.push({k:'easy',sec:'暖身',id:'warm',d:300});
-  st.push({k:'rest',sec:'準備',id:mv[0],d:10,prep:1});
-  for(var r=0;r<rounds;r++){
-    for(var i=0;i<mv.length;i++){
-      st.push({k:'work',sec:'主訓練 第 '+(r+1)+'/'+rounds+' 輪',id:mv[i],d:c.work});
-      var last=(i===mv.length-1);
-      if(last && r===rounds-1) break;
-      var nx = last ? mv[0] : mv[i+1];
-      st.push({k:'rest',sec:'主訓練 第 '+(r+1)+'/'+rounds+' 輪',id:nx,d:last?c.rr:c.rest,rr:last});
-    }
-  }
-  st.push({k:'easy',sec:'收操',id:'cool',d:300});
-  st.forEach(function(s){ var m=M[s.id]; s.n=m.n; s.tip=m.tip; s.v=m.v; s.full=!!m.full; });
-  return st;
+  var key=mainKey(w), list=MAIN[key], pick=(S.pick&&S.pick[key]!=null)?S.pick[key]:((S.rot&&S.rot[key])||0);
+  pick=pick%list.length;
+  var mains=rotate(list,pick);
+  return [
+    {k:'easy',sec:'暖身',n:'暖身：'+WARM[0].n,tip:'跟著影片一起動，把身體慢慢熱開。',vids:WARM,d:WARM[0].s},
+    {k:'work',sec:'主訓練',n:mains[0].n,tip:'跟著教練做。太累就做影片裡示範的簡單版，或原地踏步，不要停下來。',vids:mains,d:mains[0].s,main:1,key:key,pick:pick},
+    {k:'easy',sec:'收操',n:'收操：'+COOL[0].n,tip:'跟著影片慢慢伸展，呼吸放慢，不要彈震。',vids:COOL,d:COOL[0].s}
+  ];
 }
 function pickPark(cat,ph,eq,idx){
   var list=PK[cat].filter(function(m){
@@ -397,15 +383,21 @@ function openPreview(){
   $('pvTitle').textContent=(mode==='in'?'在家':'公園')+'・第 '+week+' 週課表';
   $('pvSub').textContent='總長 '+mmss(t)+'（約 '+Math.round(t/60)+' 分鐘），播放時間等於運動時間。';
   $('pvNote').textContent = mode==='in'
-    ? '影片是英文示範，畫面上會寫中文動作名稱和要點；動作之間的休息會先播下一個動作讓你預習。電視或手機請保持這個畫面開著。'
+    ? '三支英文跟練影片會自動接著播，總長就是影片長度。影片開頭若有廣告，計時會等廣告結束才開始。要少廣告，請在這台裝置的瀏覽器登入你的 YouTube 帳號。'
     : '請戴耳機，手機保持亮著、停在這個畫面（網頁會盡量讓螢幕不關閉）。鎖定螢幕或切到別的 App，語音可能會停。';
   var html='', last='';
+  if(mode==='in'){
+    var st=steps[1], list=MAIN[st.key];
+    html+='<li class="sec">主訓練影片（可以換一支）</li>';
+    for(var j=0;j<list.length;j++){ html+='<li><button class="'+(j===st.pick?'main':'ghost')+'" data-pick="'+j+'">'+(j===st.pick?'✓ ':'')+list[j].n+'</button><em>'+mmss(list[j].s)+'</em></li>'; }
+  }
   for(var i=0;i<steps.length;i++){ var s=steps[i];
     if(s.sec!==last){ html+='<li class="sec">'+s.sec+'</li>'; last=s.sec; }
-    if(s.k==='rest' && !s.prep){ continue; }
-    html+='<li><span>'+(s.prep?'準備：'+s.n:s.n)+'</span><em>'+(s.d>=60?mmss(s.d):s.d+' 秒')+'</em></li>';
+    if(s.k==='rest'){ continue; }
+    html+='<li><span>'+s.n+'</span><em>'+(s.d>=60?mmss(s.d):s.d+' 秒')+'</em></li>';
   }
   $('pvList').innerHTML=html;
+  Array.prototype.forEach.call($('pvList').querySelectorAll('[data-pick]'),function(b){ b.addEventListener('click',function(){ if(!S.pick) S.pick={}; S.pick[steps[1].key]=+b.getAttribute('data-pick'); save(); openPreview(); var f=$('pvList').querySelector('.main'); if(f) try{f.focus();}catch(e){} }); });
   show('preview');
 }
 $('goIn').addEventListener('click',function(){ mode='in'; openPreview(); });
@@ -431,45 +423,59 @@ function beep(f,len){ try{ if(!actx){ var C=window.AudioContext||window.webkitAu
 function secText(s){ var m=Math.floor(s/60), r=s%60; if(!m) return r+'秒'; if(r===30) return m+'分半'; return m+'分鐘'+(r?r+'秒':''); }
 
 /* ---------- YouTube ---------- */
-var yt=null, ytReady=false, ytFailed=false, curVid=null, vidList=[], vidIdx=0, soundOn=false, ytQueued=null;
+var yt=null, ytReady=false, ytFailed=false, vidList=[], vidIdx=0, soundOn=true, ytQueued=null, vidOK=false, soundChecked=false;
+var NOVID='影片載入不了（可能是網路或這台裝置的瀏覽器不支援）。請照右邊的文字做，計時和語音照常進行。';
 window.onYouTubeIframeAPIReady=function(){
-  yt=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{autoplay:1,mute:1,controls:0,rel:0,playsinline:1,modestbranding:1,iv_load_policy:3,fs:0,disablekb:1},
+  yt=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{autoplay:1,controls:1,rel:0,playsinline:1,modestbranding:1,iv_load_policy:3,fs:0},
     events:{
       onReady:function(){ ytReady=true; if(ytQueued){ var q=ytQueued; ytQueued=null; playList(q); } },
-      onStateChange:function(e){ if(e.data===0){ try{ yt.seekTo(0,true); yt.playVideo(); }catch(x){} } },
-      onError:function(){ vidIdx++; if(vidIdx<vidList.length){ loadVid(vidList[vidIdx]); } else { fallback('這個動作的示範影片暫時無法播放，請照右邊的文字做，計時照常進行。'); } }
+      onStateChange:function(e){
+        if(e.data===1){ vidOK=true; checkSound(); }
+        if(e.data===0 && timer && mode==='in' && !steps[idx].timerMode){ if(idx+1<steps.length){ beep(1175,.25); enter(idx+1); } else finish(true); }
+      },
+      onError:function(){ vidIdx++; if(vidIdx<vidList.length){ loadVid(); } else { useTimer('這段的影片暫時無法播放，請照右邊的文字做，計時照常進行。'); } }
     }});
 };
-var NOVID='影片載入不了（可能是網路或這台裝置的瀏覽器不支援）。請照右邊的文字做，計時和語音照常進行。';
-function ytGiveUp(){ if(ytReady) return; ytFailed=true; ytQueued=null; if(timer && mode==='in') fallback(NOVID); }
-function loadYT(){ var s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.onerror=ytGiveUp; document.head.appendChild(s);
-  setTimeout(ytGiveUp,15000); }
+function ytGiveUp(){ if(ytReady) return; ytFailed=true; ytQueued=null; if(timer && mode==='in') useTimer(NOVID); }
+function loadYT(){ var s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.onerror=ytGiveUp; document.head.appendChild(s); setTimeout(ytGiveUp,15000); }
 function fallback(msg){ $('vFall').textContent=msg; $('vFall').className='vfall'; }
-function loadVid(id){ curVid=id; $('vFall').className='vfall hide'; try{ yt.loadVideoById({videoId:id,startSeconds:0}); if(soundOn) yt.unMute(); else yt.mute(); }catch(e){} }
+function useTimer(msg){ var s=steps[idx]; if(!s) return; s.timerMode=true; left=s.d; fallback(msg); render(); }
+function loadVid(){
+  var v=vidList[vidIdx], s=steps[idx]; vidOK=false;
+  s.d=v.s; if(s.main) s.n=v.n; $('pName').textContent=s.n;
+  $('vFall').className='vfall hide';
+  try{ yt.loadVideoById({videoId:v.id,startSeconds:0}); if(soundOn){ yt.unMute(); yt.setVolume(90); } else yt.mute(); }catch(e){}
+}
+function checkSound(){
+  if(soundChecked||!soundOn) return; soundChecked=true;
+  try{ if(yt.isMuted()){ $('bSound').textContent='影片聲音：關（按這裡開）'; soundOn=false; } }catch(e){}
+}
 function playList(list){
   if(mode!=='in') return;
-  if(ytFailed && !ytReady){ fallback(NOVID); return; }
+  if(ytFailed && !ytReady){ useTimer(NOVID); return; }
   if(!ytReady){ ytQueued=list; return; }
-  if(list.indexOf(curVid)>=0 && curVid===list[vidIdx] && vidList===list){ try{ if(!paused) yt.playVideo(); }catch(e){} return; }
-  vidList=list; vidIdx=0; loadVid(list[0]);
+  vidList=list; vidIdx=0; loadVid();
+  // 6 秒還沒開始播：多半是瀏覽器擋了有聲自動播放，改成靜音播放
+  var at=idx; setTimeout(function(){ try{ if(idx===at && timer && !paused && !vidOK && yt.getPlayerState()!==1 && yt.getPlayerState()!==3){ yt.mute(); soundOn=false; $('bSound').textContent='影片聲音：關（按這裡開）'; yt.playVideo(); } }catch(e){} },6000);
 }
 
 /* ---------- 播放器 ---------- */
-var idx=0, left=0, paused=false, lastT=0, timer=null, startedAt=0, spoken={}, wakeLock=null;
+var idx=0, left=0, paused=false, lastT=0, timer=null, spoken={}, wakeLock=null;
 function keepAwake(){ try{ if(navigator.wakeLock && navigator.wakeLock.request){ navigator.wakeLock.request('screen').then(function(l){ wakeLock=l; }).catch(function(){}); } }catch(e){} }
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible' && timer) keepAwake(); });
 
 function startSession(){
-  idx=0; paused=false; startedAt=Date.now();
-  $('player').className = mode==='park' ? 'park' : '';
-  show('player'); $('player').className = (mode==='park'?'park ':'');
+  idx=0; paused=false; soundChecked=false;
+  steps.forEach(function(s){ s.timerMode=false; });
+  show('player');
   $('bSound').className = mode==='park' ? 'hide' : '';
+  $('bSound').textContent='影片聲音：'+(soundOn?'開':'關');
   if(mode==='in' && !yt && !ytFailed) loadYT();
   say(mode==='in'?'開始囉，先跟著影片暖身':'開始囉，先快走暖身');
   beep(660,.1);
   keepAwake();
   enter(0);
-  lastT=Date.now(); clearInterval(timer); timer=setInterval(tick,200);
+  lastT=Date.now(); clearInterval(timer); timer=setInterval(tick,250);
 }
 $('startBtn').addEventListener('click',startSession);
 
@@ -478,42 +484,43 @@ function enter(i){
   var cls = s.k==='work'?'work':(s.k==='rest'?'rest':'easy');
   $('player').className=(mode==='park'?'park ':'')+cls;
   $('pSec').textContent=s.sec;
-  var tag = s.k==='work'?'動起來':(s.k==='rest'?(s.prep?'準備':(s.rr?'輪間休息':'休息')):(s.sec==='收操'?'收操':(s.sec==='暖身'?'暖身':'緩和')));
+  var tag = s.k==='work'?(mode==='in'?'主訓練':'動起來'):(s.k==='rest'?'休息':(s.sec==='收操'?'收操':(s.sec==='暖身'?'暖身':'緩和')));
   if(mode==='park' && s.cardio) tag='有氧';
   $('pTag').textContent=tag;
-  var nm = s.n, tip=s.tip||'';
-  if(mode==='in' && s.k==='rest'){ nm='下一個：'+s.n; tip=(s.prep?'看影片預習動作。':(s.rr?'喝口水，準備下一輪。':'喘口氣，看影片預習。'))+s.tip; }
+  var nm=s.n, tip=s.tip||'';
   if(mode==='park' && s.n==='休息'){ nm='休息'; tip='下一個：'+(s.nx||''); }
   $('pName').textContent=nm; $('pTip').textContent=tip;
-  var nx=steps[i+1]; $('pNext').textContent = nx ? ('接著：'+(nx.k==='rest'&&mode==='in'?'休息 '+nx.d+' 秒':nx.n)) : '最後一段了';
-  if(mode==='in') playList(s.v);
-  // 語音
+  var nx=steps[i+1]; $('pNext').textContent = nx ? ('接著：'+nx.n) : '最後一段了';
+  if(mode==='in'){ if(s.timerMode) fallback(NOVID); else playList(s.vids); }
   var t='';
-  if(mode==='in'){
-    if(s.k==='work') t=s.n+'，開始';
-    else if(s.k==='rest') t=(s.prep?'準備，第一個動作，':(s.rr?'這輪結束，休息'+secText(s.d)+'，':'休息，'))+'下一個，'+s.n;
-    else if(s.id==='cool') t='收操伸展，跟著影片慢慢做';
-  } else {
-    if(s.n==='休息') t='休息'+s.d+'秒，下一個，'+(s.nx||'');
-    else t=s.n+'，'+secText(s.d)+'。'+(s.tip||'');
-  }
+  if(mode==='in'){ if(i===1) t='主訓練開始，跟著影片做，累了就做簡單版'; else if(i===2) t='收操伸展，跟著影片慢慢做'; }
+  else { if(s.n==='休息') t='休息'+s.d+'秒，下一個，'+(s.nx||''); else t=s.n+'，'+secText(s.d)+'。'+(s.tip||''); }
   if(i>0 && t) say(t);
   render();
 }
+function videoMode(){ return mode==='in' && !steps[idx].timerMode; }
 function render(){
-  var s=steps[idx], tot=total(steps), done=0; for(var i=0;i<idx;i++) done+=steps[i].d; done+=s.d-left;
-  $('pCount').textContent = left>=60 ? mmss(left) : Math.ceil(left);
+  var s=steps[idx], tot=total(steps), done=0; for(var i=0;i<idx;i++) done+=steps[i].d; done+=Math.max(0,s.d-left);
+  $('pCount').textContent = left>=60 ? mmss(left) : Math.max(0,Math.ceil(left));
   $('pTime').textContent=mmss(done)+' / '+mmss(tot);
-  $('pBar').style.width=(done/tot*100).toFixed(2)+'%';
+  $('pBar').style.width=Math.min(100,done/tot*100).toFixed(2)+'%';
   $('bPause').textContent = paused?'繼續':'暫停';
 }
 function tick(){
   var now=Date.now(), dt=(now-lastT)/1000; lastT=now;
   if(paused) return;
+  var s=steps[idx];
+  if(videoMode()){
+    // 計時跟著影片走：廣告或緩衝時不會倒數
+    try{ if(ytReady && vidOK){ var d=yt.getDuration(), c=yt.getCurrentTime(); var exp=vidList[vidIdx]?vidList[vidIdx].s:0; if(d>0 && (!exp || Math.abs(d-exp)<90)){ s.d=Math.round(d); left=d-c; } } }catch(e){}
+    render(); return;
+  }
   left-=dt;
-  var s=steps[idx], L=Math.ceil(left);
-  if(s.d>=60 && !spoken.h && left<=s.d/2 && s.k!=='rest'){ spoken.h=1; if(mode==='park'||s.k==='work') say('一半了，保持',true); }
-  if(s.d>=20 && !spoken.t && left<=10 && left>3){ spoken.t=1; if(s.k==='work' || mode==='park') say('最後十秒',true); }
+  var L=Math.ceil(left);
+  if(mode==='park'){
+    if(s.d>=60 && !spoken.h && left<=s.d/2 && s.k!=='rest'){ spoken.h=1; say('一半了，保持',true); }
+    if(s.d>=20 && !spoken.t && left<=10 && left>3){ spoken.t=1; say('最後十秒',true); }
+  }
   if(L<=3 && L>=1 && !spoken['b'+L]){ spoken['b'+L]=1; beep(L===1?988:740,.12); }
   if(left<=0){
     if(idx+1<steps.length){ beep(1175,.25); enter(idx+1); }
@@ -523,18 +530,19 @@ function tick(){
 }
 function setPause(p){ paused=p; try{ if(mode==='in'&&yt&&ytReady){ if(p) yt.pauseVideo(); else yt.playVideo(); } }catch(e){} if(p){ try{speechSynthesis.cancel();}catch(e){} say('暫停',true); } render(); }
 $('bPause').addEventListener('click',function(){ setPause(!paused); });
-$('bNext').addEventListener('click',function(){ if(idx+1<steps.length) enter(idx+1); });
+$('bNext').addEventListener('click',function(){ if(idx+1<steps.length) enter(idx+1); else finish(true); });
 $('bPrev').addEventListener('click',function(){ enter(Math.max(0,idx-1)); });
 $('bVoice').addEventListener('click',function(){ voiceOn=!voiceOn; if(!voiceOn) try{speechSynthesis.cancel();}catch(e){} this.textContent='語音：'+(voiceOn?'開':'關'); });
-$('bSound').addEventListener('click',function(){ soundOn=!soundOn; try{ if(soundOn){ yt.unMute(); yt.setVolume(80);} else yt.mute(); }catch(e){} this.textContent='影片聲音：'+(soundOn?'開':'關'); });
+$('bSound').addEventListener('click',function(){ soundOn=!soundOn; try{ if(soundOn){ yt.unMute(); yt.setVolume(90);} else yt.mute(); }catch(e){} this.textContent='影片聲音：'+(soundOn?'開':'關'); });
 $('bEnd').addEventListener('click',function(){ finish(false); });
 
 function finish(ok){
   clearInterval(timer); timer=null;
   try{ if(yt&&ytReady) yt.stopVideo(); }catch(e){}
   try{ if(wakeLock) wakeLock.release(); }catch(e){}
-  var tot=total(steps), doneSec=0; for(var i=0;i<idx;i++) doneSec+=steps[i].d; doneSec+=steps[idx].d-Math.max(0,left);
+  var tot=total(steps), doneSec=0; for(var i=0;i<idx;i++) doneSec+=steps[i].d; doneSec+=Math.max(0,steps[idx].d-Math.max(0,left));
   var min=Math.round(doneSec/60);
+  if(mode==='in' && steps[1] && steps[1].main && (ok || idx>=1)){ if(!S.rot) S.rot={}; S.rot[steps[1].key]=(steps[1].pick+1)%MAIN[steps[1].key].length; if(S.pick) delete S.pick[steps[1].key]; save(); }
   if(ok){ record(mode,min,week); say('完成！今天辛苦了'); $('doneTitle').textContent='完成！今天辛苦了'; $('doneSub').textContent='運動了 '+min+' 分鐘，已經幫你打勾。記得補充水分。'; $('doneRecord').className='main hide'; }
   else { say('已結束'); $('doneTitle').textContent='提早結束'; $('doneSub').textContent='這次動了 '+min+' 分鐘（課表 '+Math.round(tot/60)+' 分鐘）。有動就很好，要記錄為今天有運動嗎？'; $('doneRecord').className='main'; $('doneRecord').onclick=function(){ record(mode,min,week); renderHome(); show('home'); }; }
   show('done');
