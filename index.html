@@ -220,11 +220,14 @@ var MAIN={
      {id:'eHUX2Gz_dhg',s:2702,n:'45 分鐘高強度 HIIT＋腹肌（最難）'}]
 };
 var PHASE_TXT = {
-  1:'第 1～2 週：入門期，約 33 分鐘。主訓練是低衝擊、不太跳的跟練影片，目標是微微流汗、還能說話。',
+  1:'第 1～2 週：入門期，約 25 分鐘。主訓練是低衝擊、不太跳的跟練影片，播 14 分鐘就接收操，目標是微微流汗、還能說話。',
   2:'第 3～5 週：進步期，約 38～41 分鐘。主訓練約 26～30 分鐘，會明顯流汗、說話有點喘。',
   3:'第 6～8 週：挑戰期，可選約 45 或 56 分鐘。主訓練是 HIIT 或肌力循環，會大量流汗；跟不上就做影片裡示範的簡單版。'
 };
 function phaseOf(w){ return w<=2?1:(w<=5?2:3); }
+// 主訓練最多播幾秒（0＝整支播完）。第 1～2 週 14 分鐘，到了就自動接收操
+var MAIN_CAP={1:840};
+function capOf(key,sec){ var c=MAIN_CAP[key]; return c ? Math.min(c,sec) : sec; }
 function mainKey(w){ var p=phaseOf(w); return (p===3 && S.len===60) ? 4 : p; }
 
 /* ---------- 公園 ---------- */
@@ -333,7 +336,7 @@ function stepsIndoor(w){
   var mains=rotate(list,pick);
   return [
     {k:'easy',sec:'暖身',n:'暖身：'+WARM[0].n,tip:'跟著影片一起動，把身體慢慢熱開。',vids:WARM,d:WARM[0].s},
-    {k:'work',sec:'主訓練',n:mains[0].n,tip:'跟著教練做。太累就做影片裡示範的簡單版，或原地踏步，不要停下來。',vids:mains,d:mains[0].s,main:1,key:key,pick:pick},
+    {k:'work',sec:'主訓練',n:mains[0].n,tip:'跟著教練做。太累就做影片裡示範的簡單版，或原地踏步，不要停下來。'+(MAIN_CAP[key]?'播到 '+Math.round(MAIN_CAP[key]/60)+' 分鐘會自動接收操。':''),vids:mains,d:capOf(key,mains[0].s),main:1,key:key,pick:pick},
     {k:'easy',sec:'收操',n:'收操：'+COOL[0].n,tip:'跟著影片慢慢伸展，呼吸放慢，不要彈震。',vids:COOL,d:COOL[0].s}
   ];
 }
@@ -389,7 +392,7 @@ function openPreview(){
   if(mode==='in'){
     var st=steps[1], list=MAIN[st.key];
     html+='<li class="sec">主訓練影片（可以換一支）</li>';
-    for(var j=0;j<list.length;j++){ html+='<li><button class="'+(j===st.pick?'main':'ghost')+'" data-pick="'+j+'">'+(j===st.pick?'✓ ':'')+list[j].n+'</button><em>'+mmss(list[j].s)+'</em></li>'; }
+    for(var j=0;j<list.length;j++){ html+='<li><button class="'+(j===st.pick?'main':'ghost')+'" data-pick="'+j+'">'+(j===st.pick?'✓ ':'')+list[j].n+'</button><em>'+mmss(capOf(st.key,list[j].s))+'</em></li>'; }
   }
   for(var i=0;i<steps.length;i++){ var s=steps[i];
     if(s.sec!==last){ html+='<li class="sec">'+s.sec+'</li>'; last=s.sec; }
@@ -442,7 +445,7 @@ function fallback(msg){ $('vFall').textContent=msg; $('vFall').className='vfall'
 function useTimer(msg){ var s=steps[idx]; if(!s) return; s.timerMode=true; left=s.d; fallback(msg); render(); }
 function loadVid(){
   var v=vidList[vidIdx], s=steps[idx]; vidOK=false;
-  s.d=v.s; if(s.main) s.n=v.n; $('pName').textContent=s.n;
+  s.d=s.main?capOf(s.key,v.s):v.s; if(s.main) s.n=v.n; $('pName').textContent=s.n;
   $('vFall').className='vfall hide';
   try{ yt.loadVideoById({videoId:v.id,startSeconds:0}); if(soundOn){ yt.unMute(); yt.setVolume(90); } else yt.mute(); }catch(e){}
 }
@@ -512,7 +515,8 @@ function tick(){
   var s=steps[idx];
   if(videoMode()){
     // 計時跟著影片走：廣告或緩衝時不會倒數
-    try{ if(ytReady && vidOK){ var d=yt.getDuration(), c=yt.getCurrentTime(); var exp=vidList[vidIdx]?vidList[vidIdx].s:0; if(d>0 && (!exp || Math.abs(d-exp)<90)){ s.d=Math.round(d); left=d-c; } } }catch(e){}
+    try{ if(ytReady && vidOK){ var d=yt.getDuration(), c=yt.getCurrentTime(); var exp=vidList[vidIdx]?vidList[vidIdx].s:0; if(d>0 && (!exp || Math.abs(d-exp)<90)){ s.d=s.main?capOf(s.key,Math.round(d)):Math.round(d); left=s.d-c; } } }catch(e){}
+    if(s.main && MAIN_CAP[s.key] && vidOK && left<=0){ beep(1175,.25); enter(idx+1); return; }
     render(); return;
   }
   left-=dt;
