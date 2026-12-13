@@ -106,7 +106,7 @@ textarea{width:100%;min-height:90px;background:#15121f;color:#f4efe8;border:2px 
 <!-- 首頁 -->
 <section id="home" class="wrap">
   <h1>今晚動一動</h1>
-  <p class="sub">8 週從 30 分鐘練到 60 分鐘。每天開啟時再決定在家或去公園，最後都會做頸背舒緩。</p>
+  <p class="sub"><span id="ver" style="float:right;font-size:13px;opacity:.6">版本 12.13-3</span>8 週從 30 分鐘練到 60 分鐘。每天開啟時再決定在家或去公園，最後都會做頸背舒緩。</p>
 
   <div class="stats">
     <div class="stat"><b id="sStreak">0</b><span>連續運動天數</span></div>
@@ -483,6 +483,12 @@ function pickVoice(){ if(!window.speechSynthesis) return; var vs=speechSynthesis
   for(var i=0;i<vs.length;i++){ if(/zh[-_]TW/i.test(vs[i].lang)){ zhVoice=vs[i]; break; } }
   if(!zhVoice) for(var j=0;j<vs.length;j++){ if(/^zh/i.test(vs[j].lang)){ zhVoice=vs[j]; break; } } }
 if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+// 先講完語音再做下一步（影片模式用）。語音關閉或不支援就直接做；語音卡住最多等一段時間
+function sayThen(t,cb){ var done=false; function go(){ if(done) return; done=true; cb(); }
+  if(!t||!voiceOn||!window.speechSynthesis){ go(); return; }
+  try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang='zh-TW'; if(zhVoice) u.voice=zhVoice; u.rate=1.05;
+    u.onend=go; u.onerror=go; speechSynthesis.speak(u); }catch(e){ go(); return; }
+  setTimeout(go, 2500+t.length*300); }
 function say(t,keep){ if(!voiceOn||!window.speechSynthesis) return; try{ if(!keep) speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang='zh-TW'; if(zhVoice) u.voice=zhVoice; u.rate=1.05; speechSynthesis.speak(u); }catch(e){} }
 function beep(f,len){ try{ if(!actx){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return; actx=new C(); }
   var o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=f||880; o.connect(g); g.connect(actx.destination);
@@ -541,11 +547,11 @@ function startSession(){
   $('bSound').className = isVid() ? '' : 'hide';
   $('bSound').textContent='影片聲音：'+(soundOn?'開':'關');
   if(isVid() && !yt && !ytFailed) loadYT();
-  say(mode==='relax'?'開始囉，先放鬆頸部，跟著影片慢慢做':(mode==='in'?'開始囉，先跟著影片暖身':'開始囉，先快走暖身'));
+  if(!isVid()) say('開始囉，先快走暖身');
   beep(660,.1);
   keepAwake();
-  enter(0);
   lastT=Date.now(); clearInterval(timer); timer=setInterval(tick,250);
+  enter(0);
 }
 $('startBtn').addEventListener('click',startSession);
 
@@ -561,13 +567,20 @@ function enter(i){
   if(mode==='park' && s.n==='休息'){ nm='休息'; tip='下一個：'+(s.nx||''); }
   $('pName').textContent=nm; $('pTip').textContent=tip;
   var nx=steps[i+1]; $('pNext').textContent = nx ? ('接著：'+nx.n) : '最後一段了';
-  if(isVid()){ if(s.timerMode) fallback(NOVID); else playList(s.vids); }
   var t='';
+  if(isVid() && i===0) t = mode==='relax'?'開始囉，先放鬆頸部，跟著影片慢慢做':'開始囉，先跟著影片暖身';
   if(mode==='relax'){ if(i===1) t='接著放鬆肩頸和上背'; else if(i===2) t='最後放鬆下背，請躺到墊子上'; }
   else if(mode==='in'){ if(i===1) t='主訓練開始，跟著影片做，累了就做簡單版'; else if(i===2) t='收操伸展，跟著影片慢慢做'; else if(i===3) t='最後是頸背舒緩，慢慢做，放鬆呼吸'; }
   else if(s.sec==='頸背舒緩' && steps[i-1] && steps[i-1].sec!=='頸背舒緩') t='最後是頸背舒緩。'+s.n+'，'+secText(s.d)+'。'+(s.tip||'');
   else { if(s.n==='休息') t='休息'+s.d+'秒，下一個，'+(s.nx||''); else t=s.n+'，'+secText(s.d)+'。'+(s.tip||''); }
-  if(i>0 && t) say(t);
+  if(isVid()){
+    if(s.timerMode){ fallback(NOVID); if(t) say(t); }
+    else {
+      // 先停住上一支影片、講完語音，再播這一段的影片
+      vidOK=false; try{ if(yt&&ytReady) yt.pauseVideo(); }catch(e){}
+      sayThen(t,function(){ if(idx===i && timer && !paused && !steps[i].timerMode) playList(s.vids); else if(idx===i && timer && paused) pendingPlay=i; });
+    }
+  } else if(i>0 && t) say(t);
   render();
 }
 function isVid(){ return mode==='in' || mode==='relax'; }
@@ -602,7 +615,8 @@ function tick(){
   }
   render();
 }
-function setPause(p){ paused=p; try{ if(isVid()&&yt&&ytReady){ if(p) yt.pauseVideo(); else yt.playVideo(); } }catch(e){} if(p){ try{speechSynthesis.cancel();}catch(e){} say('暫停',true); } render(); }
+var pendingPlay=-1;
+function setPause(p){ paused=p; if(!p && pendingPlay===idx){ pendingPlay=-1; if(isVid()) playList(steps[idx].vids); } try{ if(isVid()&&yt&&ytReady){ if(p) yt.pauseVideo(); else yt.playVideo(); } }catch(e){} if(p){ try{speechSynthesis.cancel();}catch(e){} say('暫停',true); } render(); }
 $('bPause').addEventListener('click',function(){ setPause(!paused); });
 $('bNext').addEventListener('click',function(){ if(idx+1<steps.length) enter(idx+1); else finish(true); });
 $('bPrev').addEventListener('click',function(){ enter(Math.max(0,idx-1)); });
