@@ -124,7 +124,7 @@ textarea{width:100%;min-height:90px;background:#15121f;color:#f4efe8;border:2px 
   <div class="modes">
     <button class="mode in" id="goIn">在家（室內）<small>暖身、主訓練、收操、頸背舒緩，跟練影片自動接著播</small></button>
     <button class="mode park" id="goPark">去公園<small>戴耳機聽中文語音口令，不用看螢幕</small></button>
-    <button class="mode relax" id="goRelax">舒緩<small>約 10 分鐘的頸椎、肩頸、下背伸展影片，休息日也能做</small></button>
+    <button class="mode relax" id="goRelax">舒緩<small>約 20 分鐘的頸椎、肩頸、下背伸展影片，做完也會打勾</small></button>
   </div>
 
   <div class="row" style="margin-top:14px">
@@ -207,6 +207,7 @@ var WARM=[{id:'R0mMyV5OtcM',s:339,n:'輕鬆有氧暖身'},{id:'GCzecFateXc',s:35
 var COOL=[{id:'i9u-svNHgao',s:321,n:'快速收操伸展'},{id:'u5Hr3rNUZ24',s:292,n:'五分鐘收操伸展'}];
 /* 頸背舒緩影片（英文跟練，2026-12-13 在你的瀏覽器確認可嵌入播放） */
 var RELAX_NECK=[{id:'T64es5lGZr8',s:333,n:'頸部疼痛舒緩伸展'},{id:'ekLJMzJWZU4',s:337,n:'頸部瑜伽舒緩'},{id:'SLxHAUrFZ-w',s:301,n:'每日頸部放鬆運動'}];
+var RELAX_UPPER=[{id:'X3-gKPNyrTA',s:638,n:'頸、肩、上背瑜伽'},{id:'s-7lyvblFNI',s:632,n:'頸肩上背舒緩伸展'}];
 var RELAX_BACK=[{id:'6VAnQXeQUL8',s:243,n:'下背舒緩瑜伽'},{id:'aMJER9zwIY8',s:450,n:'下背伸展放鬆'},{id:'jbwg8Ya5q1o',s:459,n:'背部舒緩伸展'}];
 var MAIN={
   1:[{id:'YaJryQEsT94',s:1347,n:'安靜低衝擊有氧（不跳躍）'},
@@ -298,7 +299,10 @@ function mmss(s){ s=Math.max(0,Math.round(s)); return pad(Math.floor(s/60))+':'+
 function curWeek(){ if(!S.start) return 1; var w=Math.floor(daysBetween(parseYmd(S.start),new Date())/7)+1; return Math.max(1,Math.min(8,w)); }
 function setWeek(w){ var d=new Date(); d.setDate(d.getDate()-(w-1)*7); S.start=ymd(d); save(); }
 function doneDates(){ var o={}; for(var i=0;i<S.log.length;i++) o[S.log[i].d]=S.log[i].m||'in'; return o; }
-function record(mode,min,w){ var t=ymd(new Date()); S.log=S.log.filter(function(x){return x.d!==t;}); S.log.push({d:t,m:mode,min:min,w:w}); if(!S.start) setWeek(1); save(); }
+function record(mode,min,w){ var t=ymd(new Date());
+  // 同一天已經有在家或公園的紀錄，就不用舒緩蓋掉
+  if(mode==='relax'){ for(var q=0;q<S.log.length;q++){ if(S.log[q].d===t && S.log[q].m!=='relax') return; } }
+  S.log=S.log.filter(function(x){return x.d!==t;}); S.log.push({d:t,m:mode,min:min,w:w}); if(!S.start) setWeek(1); save(); }
 
 /* ---------- 首頁 ---------- */
 function $(id){ return document.getElementById(id); }
@@ -356,9 +360,10 @@ function relaxStep(short){
 }
 function stepsRelax(){
   var r=S.rx||0;
-  var neck=rotate(RELAX_NECK,r%RELAX_NECK.length), back=rotate(RELAX_BACK,r%RELAX_BACK.length);
+  var neck=rotate(RELAX_NECK,r%RELAX_NECK.length), up=rotate(RELAX_UPPER,r%RELAX_UPPER.length), back=rotate(RELAX_BACK,r%RELAX_BACK.length);
   return [
     {k:'easy',sec:'頸部舒緩',n:'頸部舒緩：'+neck[0].n,tip:'坐著或站著都可以。動作放慢、配合呼吸，有點緊就好，不要痛。',vids:neck,d:neck[0].s,relax:1},
+    {k:'easy',sec:'肩頸上背舒緩',n:'肩頸上背：'+up[0].n,tip:'跟著影片慢慢做，肩膀放鬆、不要聳肩。',vids:up,d:up[0].s,relax:1},
     {k:'easy',sec:'下背舒緩',n:'下背舒緩：'+back[0].n,tip:'需要躺在地上或瑜伽墊上。慢慢做，腰不舒服就縮小動作。',vids:back,d:back[0].s,relax:1}
   ];
 }
@@ -411,7 +416,7 @@ function openPreview(){
   $('pvTitle').textContent = mode==='relax' ? '頸背舒緩' : ((mode==='in'?'在家':'公園')+'・第 '+week+' 週課表');
   $('pvSub').textContent='總長 '+mmss(t)+'（約 '+Math.round(t/60)+' 分鐘），播放時間等於運動時間。';
   $('pvNote').textContent = mode==='relax'
-    ? '兩支英文跟練影片自動接著播：先頸部、再下背（下背要躺在地上，請先準備瑜伽墊）。舒緩不算運動打勾。影片開頭若有廣告，計時會等廣告結束才開始。'
+    ? '三支英文跟練影片自動接著播：頸部、肩頸上背、下背（下背要躺在地上，請先準備瑜伽墊）。做完會幫你打勾。影片開頭若有廣告，計時會等廣告結束才開始。'
     : mode==='in'
     ? '四支英文跟練影片會自動接著播，總長就是影片長度。影片開頭若有廣告，計時會等廣告結束才開始。要少廣告，請在這台裝置的瀏覽器登入你的 YouTube 帳號。'
     : '請戴耳機，手機保持亮著、停在這個畫面（網頁會盡量讓螢幕不關閉）。鎖定螢幕或切到別的 App，語音可能會停。';
@@ -524,7 +529,7 @@ function enter(i){
   var nx=steps[i+1]; $('pNext').textContent = nx ? ('接著：'+nx.n) : '最後一段了';
   if(isVid()){ if(s.timerMode) fallback(NOVID); else playList(s.vids); }
   var t='';
-  if(mode==='relax'){ if(i===1) t='接著放鬆下背，請躺到墊子上'; }
+  if(mode==='relax'){ if(i===1) t='接著放鬆肩頸和上背'; else if(i===2) t='最後放鬆下背，請躺到墊子上'; }
   else if(mode==='in'){ if(i===1) t='主訓練開始，跟著影片做，累了就做簡單版'; else if(i===2) t='收操伸展，跟著影片慢慢做'; else if(i===3) t='最後是頸背舒緩，慢慢做，放鬆呼吸'; }
   else if(s.sec==='頸背舒緩' && steps[i-1] && steps[i-1].sec!=='頸背舒緩') t='最後是頸背舒緩。'+s.n+'，'+secText(s.d)+'。'+(s.tip||'');
   else { if(s.n==='休息') t='休息'+s.d+'秒，下一個，'+(s.nx||''); else t=s.n+'，'+secText(s.d)+'。'+(s.tip||''); }
@@ -579,7 +584,6 @@ function finish(ok){
   var min=Math.round(doneSec/60);
   var relaxIdx=-1; for(var ri=0;ri<steps.length;ri++){ if(steps[ri].relax){ relaxIdx=ri; break; } }
   if(relaxIdx>=0 && (ok || idx>=relaxIdx)){ S.rx=(S.rx||0)+1; save(); }
-  if(mode==='relax'){ say(ok?'舒緩完成，辛苦了':'已結束'); $('doneTitle').textContent=ok?'舒緩完成':'提早結束'; $('doneSub').textContent='做了 '+min+' 分鐘頸背舒緩。舒緩不算運動打勾，連續天數不受影響。'; $('doneRecord').className='main hide'; show('done'); return; }
   if(mode==='in' && steps[1] && steps[1].main && (ok || idx>=1)){ if(!S.rot) S.rot={}; S.rot[steps[1].key]=(steps[1].pick+1)%MAIN[steps[1].key].length; if(S.pick) delete S.pick[steps[1].key]; save(); }
   if(ok){ record(mode,min,week); say('完成！今天辛苦了'); $('doneTitle').textContent='完成！今天辛苦了'; $('doneSub').textContent='運動了 '+min+' 分鐘，已經幫你打勾。記得補充水分。'; $('doneRecord').className='main hide'; }
   else { say('已結束'); $('doneTitle').textContent='提早結束'; $('doneSub').textContent='這次動了 '+min+' 分鐘（課表 '+Math.round(tot/60)+' 分鐘）。有動就很好，要記錄為今天有運動嗎？'; $('doneRecord').className='main'; $('doneRecord').onclick=function(){ record(mode,min,week); renderHome(); show('home'); }; }
